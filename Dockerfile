@@ -13,14 +13,19 @@ FROM base AS deps
 ARG USE_EDGE=false
 
 COPY package*.json ./
+# Needed by patch-package, which is run explicitly below because installs use
+# --ignore-scripts and therefore never fire the postinstall hook.
+COPY patches/ ./patches/
 
 RUN if [ "$USE_EDGE" = "true" ]; then \
       apt-get update && apt-get install -y --no-install-recommends git ca-certificates && \
       npm ci --only=production --ignore-scripts && \
-      npm install --save-exact git+https://github.com/pedroslopez/whatsapp-web.js.git#main && \
-      apt-get purge -y git ca-certificates && apt-get autoremove -y && rm -rf /var/lib/apt/lists/*; \
+      npm install --save-exact --ignore-scripts git+https://github.com/pedroslopez/whatsapp-web.js.git#main && \
+      apt-get purge -y git ca-certificates && apt-get autoremove -y && rm -rf /var/lib/apt/lists/* && \
+      ( ./node_modules/.bin/patch-package || echo "WARNING: patches do not apply to edge whatsapp-web.js, continuing unpatched" ); \
     else \
-      npm ci --only=production --ignore-scripts; \
+      npm ci --only=production --ignore-scripts && \
+      ./node_modules/.bin/patch-package; \
     fi
 
 # Create the final stage
