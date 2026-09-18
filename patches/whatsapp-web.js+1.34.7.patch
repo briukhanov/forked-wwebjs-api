@@ -44,10 +44,22 @@ index d763124..564eec9 100644
  
  module.exports = Reaction;
 diff --git a/node_modules/whatsapp-web.js/src/util/Injected/Utils.js b/node_modules/whatsapp-web.js/src/util/Injected/Utils.js
-index 540078a..878a47a 100644
+index 540078a..b0ceafc 100644
 --- a/node_modules/whatsapp-web.js/src/util/Injected/Utils.js
 +++ b/node_modules/whatsapp-web.js/src/util/Injected/Utils.js
-@@ -582,7 +582,7 @@ exports.LoadUtils = () => {
+@@ -483,6 +483,11 @@ exports.LoadUtils = () => {
+             ...extraOptions,
+         };
+ 
++        // MediaData is a model whose private id field collides with Msg's own when its
++        // enumerable properties are spread above, which makes getValidatedSender() resolve
++        // the sender from the media id and throw.
++        delete message.__x_id;
++
+         // Bot's won't reply if canonicalUrl is set (linking)
+         if (botOptions) {
+             delete message.canonicalUrl;
+@@ -582,7 +587,7 @@ exports.LoadUtils = () => {
  
          return window
              .require('WAWebCollections')
@@ -56,7 +68,7 @@ index 540078a..878a47a 100644
      };
  
      window.WWebJS.editMessage = async (msg, content, options = {}) => {
-@@ -625,7 +625,9 @@ exports.LoadUtils = () => {
+@@ -625,7 +630,9 @@ exports.LoadUtils = () => {
          await window
              .require('WAWebSendMessageEditAction')
              .sendMessageEdit(msg, content, internalOptions);
@@ -67,7 +79,7 @@ index 540078a..878a47a 100644
      };
  
      window.WWebJS.toStickerData = async (mediaInfo) => {
-@@ -834,6 +836,20 @@ exports.LoadUtils = () => {
+@@ -834,6 +841,20 @@ exports.LoadUtils = () => {
              });
          }
  
@@ -88,7 +100,7 @@ index 540078a..878a47a 100644
          delete msg.pendingAckUpdate;
  
          return msg;
-@@ -917,6 +933,20 @@ exports.LoadUtils = () => {
+@@ -917,6 +938,20 @@ exports.LoadUtils = () => {
          };
      };
  
@@ -109,7 +121,7 @@ index 540078a..878a47a 100644
      window.WWebJS.getChats = async () => {
          const chats = window.require('WAWebCollections').Chat.getModelsArray();
          const chatPromises = chats.map((chat) =>
-@@ -981,16 +1011,17 @@ exports.LoadUtils = () => {
+@@ -981,16 +1016,17 @@ exports.LoadUtils = () => {
  
          model.lastMessage = null;
          if (model.msgs && model.msgs.length) {
